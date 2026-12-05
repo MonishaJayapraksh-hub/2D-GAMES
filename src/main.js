@@ -51,6 +51,7 @@
     FP.engine = engine;
     FP.sound = sound;
     const hud = new FP.HudController(document, sound);
+    const ui = new FP.ScreenController(document, engine, sound);
 
     let lastTime = performance.now();
 
@@ -65,6 +66,7 @@
       engine.step(dt);
       effects.update(dt);
       hud.update(engine);
+      ui.update();
 
       const renderState = {
         elapsed: engine.elapsed,

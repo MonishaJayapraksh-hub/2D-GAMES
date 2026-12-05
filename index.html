@@ -68,6 +68,67 @@
         <span><kbd>P</kbd> Pause</span>
         <span><kbd>R</kbd> Restart</span>
       </footer>
+
+      <section id="screenOverlay" class="screen-overlay" role="dialog" aria-modal="true">
+        <div id="startCard" class="overlay-card">
+          <div class="badge">HYDRO-RIG CONTROL SIM</div>
+          <h1 class="game-title">FJORD PRESSURE</h1>
+          <p class="card-desc">
+            Balance U-tube pressure rigs across 5 escalating fjord sectors. Keep peak pressure
+            below the <strong class="red-accent">78% redline</strong>, deflect drifting icebergs
+            with your skiff, vent surges, and outlast the shift timer.
+          </p>
+          <ul class="key-list">
+            <li><strong>WASD / Arrows:</strong> Pilot skiff &amp; deflect icebergs</li>
+            <li><strong>Q / E:</strong> Pump fluid Left / Right in active U-tube</li>
+            <li><strong>Space:</strong> Vent excess pressure (cooldown)</li>
+            <li><strong>Tab or 1–3:</strong> Switch rig &nbsp;|&nbsp; <strong>F:</strong> Toggle linked valves</li>
+          </ul>
+          <div class="card-actions">
+            <button id="btnStart" class="btn-primary" type="button">Start Shift [Enter]</button>
+          </div>
+        </div>
+
+        <div id="pauseCard" class="overlay-card hidden">
+          <div class="badge">SHIFT PAUSED</div>
+          <h2 id="pauseTitle" class="card-title">Sector Paused</h2>
+          <p class="card-desc">Hydro-monitors standing by. Resume when ready.</p>
+          <div class="card-actions">
+            <button id="btnResume" class="btn-primary" type="button">Resume [P]</button>
+            <button id="btnPauseRestart" class="btn-secondary" type="button">Restart Sector [R]</button>
+          </div>
+        </div>
+
+        <div id="clearCard" class="overlay-card hidden">
+          <div class="badge">SECTOR STABILIZED</div>
+          <h2 id="clearTitle" class="card-title">Calm Inlet Cleared!</h2>
+          <p id="clearNextDesc" class="card-desc"></p>
+          <div class="card-actions">
+            <button id="btnNextLevel" class="btn-primary" type="button">Next Sector [Enter]</button>
+          </div>
+        </div>
+
+        <div id="winCard" class="overlay-card hidden">
+          <div class="badge">CAMPAIGN COMPLETE</div>
+          <h2 class="card-title">All 5 Fjord Sectors Secured!</h2>
+          <p class="card-desc">
+            Every U-tube rig, linked manifold, and surge gate held below redline through the storm.
+          </p>
+          <div class="card-actions">
+            <button id="btnPlayAgain" class="btn-primary" type="button">Play Again [Enter]</button>
+          </div>
+        </div>
+
+        <div id="loseCard" class="overlay-card hidden">
+          <div class="badge badge-danger">REDLINE RUPTURE</div>
+          <h2 class="card-title danger-text">Rig Integrity Lost</h2>
+          <p id="loseReasonText" class="card-desc"></p>
+          <div class="card-actions">
+            <button id="btnRetryLevel" class="btn-primary" type="button">Retry Sector [Enter]</button>
+            <button id="btnRestartAll" class="btn-secondary" type="button">Restart from Level 1</button>
+          </div>
+        </div>
+      </section>
     </main>
   </div>
 
@@ -83,6 +144,7 @@
   <script defer src="src/audio.js"></script>
   <script defer src="src/game.js"></script>
   <script defer src="src/hud.js"></script>
+  <script defer src="src/ui.js"></script>
   <script defer src="src/main.js"></script>
 </body>
 </html>
