@@ -11,6 +11,11 @@
     const renderer = new FP.FjordRenderer(FP.CONFIG);
     const input = new FP.InputManager(window);
     const effects = new FP.EffectsManager();
+    const sound = new FP.SoundManager();
+
+    const unlockAudio = () => sound.unlock();
+    window.addEventListener("keydown", unlockAudio, { once: true });
+    window.addEventListener("pointerdown", unlockAudio, { once: true });
 
     const engine = new FP.GameEngine({
       config: FP.CONFIG,
@@ -19,30 +24,42 @@
       callbacks: {
         onVent: (rig) => {
           effects.emitSteam(rig.x, rig.topY + 20);
+          sound.playVent();
         },
         onSkiffDeflect: (ice) => {
           effects.emitSplash(ice.x, ice.y, 10);
+          sound.playDeflect();
         },
         onRigImpact: (ice, rig, side, cx, cy) => {
           effects.emitImpact(cx, cy);
           effects.addShake(6.5);
+          sound.playRigImpact();
         },
         onSurgeTrigger: (rig, side) => {
           const sx = side < 0 ? rig.leftX : rig.rightX;
           effects.emitImpact(sx, FP.CONFIG.SEABED_Y - 16);
           effects.addShake(5.5);
-        }
+          sound.playSurge();
+        },
+        onLevelClear: () => sound.playLevelClear(),
+        onWin: () => sound.playLevelClear(),
+        onLose: () => sound.playLose()
       }
     });
 
     // Expose for debugging/automation
     FP.engine = engine;
+    FP.sound = sound;
 
     let lastTime = performance.now();
 
     function loop(now) {
       const dt = Math.min(0.05, (now - lastTime) / 1000);
       lastTime = now;
+
+      if (input.consumePressed("KeyM")) {
+        sound.toggleMute();
+      }
 
       engine.step(dt);
       effects.update(dt);
