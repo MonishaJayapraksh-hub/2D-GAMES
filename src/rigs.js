@@ -145,6 +145,44 @@
       }
     }
 
+    handleControls(dt, input, player, config, callbacks) {
+      if (!this.rigs.length) return;
+
+      if (input.consumePressed("Tab")) {
+        this.cycleRig();
+      }
+      if (input.consumePressed("Digit1")) this.selectRig(0);
+      if (input.consumePressed("Digit2")) this.selectRig(1);
+      if (input.consumePressed("Digit3")) this.selectRig(2);
+
+      const rig = this.activeRig;
+      if (!rig) return;
+
+      let pumpDir = 0;
+      if (input.anyDown(["KeyQ", "BracketLeft"])) pumpDir -= 1;
+      if (input.anyDown(["KeyE", "BracketRight"])) pumpDir += 1;
+
+      if (pumpDir !== 0) {
+        const dockedBoost =
+          player && player.dockedRigIndex === this.activeIndex ? 1.35 : 1.0;
+        rig.applyPump(pumpDir, config.PUMP_POWER * dockedBoost, dt);
+      }
+
+      if (player) {
+        player.pumpDirection = pumpDir;
+      }
+
+      if (input.consumePressed("Space")) {
+        if (player && player.ventCooldown <= 0) {
+          rig.applyVent(config.VENT_RELIEF);
+          player.ventCooldown = config.VENT_COOLDOWN;
+          if (callbacks && typeof callbacks.onVent === "function") {
+            callbacks.onVent(rig);
+          }
+        }
+      }
+    }
+
     getMaxPressure() {
       let maxP = 0;
       for (let i = 0; i < this.rigs.length; i++) {

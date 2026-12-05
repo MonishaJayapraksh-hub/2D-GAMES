@@ -270,6 +270,18 @@
         ctx.stroke();
       }
 
+      // Active pump direction chevrons under U-bend
+      if (isActive && state.pumpDirection) {
+        ctx.fillStyle = "#6ce3f7";
+        ctx.font = "700 14px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          state.pumpDirection < 0 ? "<<< PUMP LEFT" : "PUMP RIGHT >>>",
+          rig.x,
+          rig.bottomY + rig.armOffset + 22
+        );
+      }
+
       ctx.restore();
     }
 

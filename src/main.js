@@ -17,7 +17,8 @@
     let lastTime = performance.now();
     const state = {
       elapsed: 0,
-      level
+      level,
+      pumpDirection: 0
     };
 
     function loop(now) {
@@ -26,6 +27,8 @@
       state.elapsed += dt;
 
       player.update(dt, input, rigManager);
+      rigManager.handleControls(dt, input, player, FP.CONFIG);
+      state.pumpDirection = player.pumpDirection;
       rigManager.update(dt, state.elapsed, level);
 
       renderer.drawBackdrop(ctx, state);
