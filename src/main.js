@@ -12,6 +12,7 @@
     const input = new FP.InputManager(window);
     const level = FP.LEVELS[0];
     const rigManager = new FP.RigManager(level);
+    const player = new FP.PlayerSkiff(FP.CONFIG);
 
     let lastTime = performance.now();
     const state = {
@@ -24,10 +25,12 @@
       lastTime = now;
       state.elapsed += dt;
 
+      player.update(dt, input, rigManager);
       rigManager.update(dt, state.elapsed, level);
 
       renderer.drawBackdrop(ctx, state);
       renderer.drawRigs(ctx, rigManager, state);
+      renderer.drawPlayer(ctx, player, state);
 
       input.endFrame();
       requestAnimationFrame(loop);

@@ -97,6 +97,62 @@
       }
     }
 
+    drawPlayer(ctx, player, state) {
+      if (!player) return;
+      const t = state.elapsed || 0;
+      const bob = Math.sin(t * 4.2) * 1.5;
+      const px = player.x;
+      const py = player.y + bob;
+
+      ctx.save();
+      ctx.translate(px, py);
+
+      // Docking beam indicator when aligned with a rig column
+      if (player.dockedRigIndex !== -1) {
+        ctx.strokeStyle = "rgba(72, 209, 232, 0.55)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, 0, player.radius + 7 + Math.sin(t * 9) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Thruster glow
+      const speed = Math.hypot(player.vx, player.vy);
+      if (speed > 25) {
+        ctx.fillStyle = "rgba(108, 227, 247, 0.45)";
+        ctx.beginPath();
+        ctx.ellipse(-player.facing * 20, 2, 10, 5, 0, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // Skiff hull (high-visibility Nordic rescue orange/gold)
+      ctx.fillStyle = "#f2a93b";
+      ctx.strokeStyle = "#fff1cf";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(-19, 4);
+      ctx.lineTo(-12, -8);
+      ctx.lineTo(13, -8);
+      ctx.lineTo(21, 2);
+      ctx.lineTo(14, 11);
+      ctx.lineTo(-14, 11);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Reinforced ice-ram nose stripe
+      ctx.fillStyle = "#203b4f";
+      ctx.fillRect(-10, 4, 22, 4);
+
+      // Glass cabin dome
+      ctx.fillStyle = "#6ce3f7";
+      ctx.beginPath();
+      ctx.arc(player.facing * 2, -6, 7, Math.PI, 0);
+      ctx.fill();
+
+      ctx.restore();
+    }
+
     _pressureColor(pressure) {
       const redline = this.config.REDLINE_THRESHOLD;
       if (pressure >= redline) return "#ef4747";
