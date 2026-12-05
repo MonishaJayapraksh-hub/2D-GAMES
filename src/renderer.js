@@ -98,6 +98,47 @@
       }
     }
 
+    drawIcebergs(ctx, icebergManager) {
+      if (!icebergManager || !icebergManager.items) return;
+      const items = icebergManager.items;
+      for (let i = 0; i < items.length; i++) {
+        const ice = items[i];
+        ctx.save();
+        ctx.translate(ice.x, ice.y);
+        ctx.rotate(ice.rot);
+
+        // Ice body gradient
+        const grad = ctx.createLinearGradient(-ice.radius, -ice.radius, ice.radius, ice.radius);
+        grad.addColorStop(0, "#e5f9ff");
+        grad.addColorStop(0.55, "#9fdbf0");
+        grad.addColorStop(1, "#4c95b8");
+
+        ctx.fillStyle = grad;
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        for (let v = 0; v < ice.vertices.length; v++) {
+          const p = ice.vertices[v];
+          if (v === 0) ctx.moveTo(p.x, p.y);
+          else ctx.lineTo(p.x, p.y);
+        }
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+
+        // Inner crystalline facet line
+        ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+        ctx.lineWidth = 1.2;
+        ctx.beginPath();
+        ctx.moveTo(ice.vertices[0].x * 0.5, ice.vertices[0].y * 0.5);
+        ctx.lineTo(ice.vertices[3].x * 0.65, ice.vertices[3].y * 0.65);
+        ctx.lineTo(ice.vertices[6].x * 0.45, ice.vertices[6].y * 0.45);
+        ctx.stroke();
+
+        ctx.restore();
+      }
+    }
+
     drawLinks(ctx, rigManager, state) {
       if (!rigManager.links || !rigManager.links.length) return;
       const t = state.elapsed || 0;

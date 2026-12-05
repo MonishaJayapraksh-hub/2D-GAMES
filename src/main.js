@@ -13,6 +13,7 @@
     const level = FP.LEVELS[0];
     const rigManager = new FP.RigManager(level);
     const player = new FP.PlayerSkiff(FP.CONFIG);
+    const icebergManager = new FP.IcebergManager(FP.CONFIG, level);
 
     let lastTime = performance.now();
     const state = {
@@ -30,9 +31,11 @@
       rigManager.handleControls(dt, input, player, FP.CONFIG);
       state.pumpDirection = player.pumpDirection;
       rigManager.update(dt, state.elapsed, level);
+      icebergManager.update(dt, state.elapsed);
 
       renderer.drawBackdrop(ctx, state);
       renderer.drawRigs(ctx, rigManager, state);
+      renderer.drawIcebergs(ctx, icebergManager);
       renderer.drawPlayer(ctx, player, state);
 
       input.endFrame();
