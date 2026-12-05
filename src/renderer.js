@@ -98,6 +98,46 @@
       }
     }
 
+    drawSurges(ctx, surgeManager, rigManager, state) {
+      if (!surgeManager || !surgeManager.enabled || !rigManager) return;
+      if (surgeManager.state === "idle") return;
+
+      const rig = rigManager.rigs[surgeManager.targetRigIndex];
+      if (!rig) return;
+
+      const t = state.elapsed || 0;
+      const cx = surgeManager.targetSide < 0 ? rig.leftX : rig.rightX;
+      const seabedY = this.config.SEABED_Y;
+
+      ctx.save();
+      if (surgeManager.state === "warning") {
+        const pulse = 0.45 + Math.sin(t * 14) * 0.35;
+        const grad = ctx.createLinearGradient(cx, seabedY, cx, rig.topY);
+        grad.addColorStop(0, `rgba(245, 176, 65, ${pulse})`);
+        grad.addColorStop(1, "rgba(245, 176, 65, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(cx - 24, rig.topY, 48, seabedY - rig.topY);
+
+        ctx.fillStyle = "#f5b041";
+        ctx.font = "700 12px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(
+          "SURGE " + surgeManager.warningTimer.toFixed(1) + "s",
+          cx,
+          seabedY - 12
+        );
+      } else if (surgeManager.state === "burst") {
+        const alpha = Math.min(1, surgeManager.activeBurstTimer * 1.4);
+        const grad = ctx.createLinearGradient(cx, seabedY, cx, rig.topY - 20);
+        grad.addColorStop(0, `rgba(239, 71, 71, ${alpha * 0.85})`);
+        grad.addColorStop(0.6, `rgba(245, 176, 65, ${alpha * 0.5})`);
+        grad.addColorStop(1, "rgba(239, 71, 71, 0)");
+        ctx.fillStyle = grad;
+        ctx.fillRect(cx - 32, rig.topY - 20, 64, seabedY - rig.topY + 20);
+      }
+      ctx.restore();
+    }
+
     drawIcebergs(ctx, icebergManager) {
       if (!icebergManager || !icebergManager.items) return;
       const items = icebergManager.items;
