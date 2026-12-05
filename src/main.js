@@ -32,6 +32,7 @@
       state.pumpDirection = player.pumpDirection;
       rigManager.update(dt, state.elapsed, level);
       icebergManager.update(dt, state.elapsed);
+      FP.resolveCollisions(player, icebergManager, rigManager);
 
       renderer.drawBackdrop(ctx, state);
       renderer.drawRigs(ctx, rigManager, state);
