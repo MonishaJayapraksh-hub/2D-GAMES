@@ -181,6 +181,21 @@
           }
         }
       }
+
+      if (input.consumePressed("KeyF") || input.consumePressed("KeyV")) {
+        this.toggleLinks();
+        if (callbacks && typeof callbacks.onToggleLinks === "function") {
+          callbacks.onToggleLinks(this.links);
+        }
+      }
+    }
+
+    toggleLinks() {
+      if (!this.links.length) return;
+      const nextState = !this.links[0].open;
+      for (let i = 0; i < this.links.length; i++) {
+        this.links[i].open = nextState;
+      }
     }
 
     getMaxPressure() {
@@ -195,6 +210,21 @@
     update(dt, elapsed, level) {
       for (let i = 0; i < this.rigs.length; i++) {
         this.rigs[i].update(dt, elapsed, level);
+      }
+
+      // Linked tank cross-pipe equalization
+      for (let i = 0; i < this.links.length; i++) {
+        const link = this.links[i];
+        if (!link.open) continue;
+        const a = this.rigs[link.from];
+        const b = this.rigs[link.to];
+        if (!a || !b) continue;
+
+        const diff = a.basePressure - b.basePressure;
+        const transfer = diff * link.flowRate * dt;
+        a.basePressure = clamp(a.basePressure - transfer, 0.12, 1.25);
+        b.basePressure = clamp(b.basePressure + transfer, 0.12, 1.25);
+        link.lastFlow = transfer;
       }
     }
   }

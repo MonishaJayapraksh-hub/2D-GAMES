@@ -91,9 +91,75 @@
 
     drawRigs(ctx, rigManager, state) {
       if (!rigManager || !rigManager.rigs) return;
+      this.drawLinks(ctx, rigManager, state);
       const rigs = rigManager.rigs;
       for (let i = 0; i < rigs.length; i++) {
         this._drawSingleRig(ctx, rigs[i], i === rigManager.activeIndex, state);
+      }
+    }
+
+    drawLinks(ctx, rigManager, state) {
+      if (!rigManager.links || !rigManager.links.length) return;
+      const t = state.elapsed || 0;
+      const pipeY = 334;
+
+      for (let i = 0; i < rigManager.links.length; i++) {
+        const link = rigManager.links[i];
+        const a = rigManager.rigs[link.from];
+        const b = rigManager.rigs[link.to];
+        if (!a || !b) continue;
+
+        const x1 = a.rightX;
+        const x2 = b.leftX;
+        const midX = (x1 + x2) / 2;
+
+        ctx.save();
+        // Outer pipe casing
+        ctx.strokeStyle = "#193549";
+        ctx.lineWidth = 18;
+        ctx.beginPath();
+        ctx.moveTo(x1, pipeY);
+        ctx.lineTo(x2, pipeY);
+        ctx.stroke();
+
+        // Inner pipe fluid channel
+        ctx.strokeStyle = link.open ? "#246e8a" : "#2b2520";
+        ctx.lineWidth = 10;
+        ctx.beginPath();
+        ctx.moveTo(x1, pipeY);
+        ctx.lineTo(x2, pipeY);
+        ctx.stroke();
+
+        // Animated flow dots when open
+        if (link.open) {
+          const diff = a.basePressure - b.basePressure;
+          const dir = diff >= 0 ? 1 : -1;
+          const speed = Math.min(1.6, 0.35 + Math.abs(diff) * 4);
+          ctx.fillStyle = "#7cf0ff";
+          for (let d = 0; d < 4; d++) {
+            const raw = ((t * speed * dir + d * 0.25) % 1 + 1) % 1;
+            const px = x1 + (x2 - x1) * raw;
+            ctx.beginPath();
+            ctx.arc(px, pipeY, 3.2, 0, Math.PI * 2);
+            ctx.fill();
+          }
+        }
+
+        // Cross-valve wheel at center
+        ctx.fillStyle = link.open ? "#15495e" : "#4a271f";
+        ctx.strokeStyle = link.open ? "#48d1e8" : "#f5b041";
+        ctx.lineWidth = 2.5;
+        ctx.beginPath();
+        ctx.arc(midX, pipeY, 13, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = "#e8f3f8";
+        ctx.font = "700 9px 'Segoe UI', system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(link.open ? "LINK" : "SHUT", midX, pipeY - 18);
+
+        ctx.restore();
       }
     }
 
