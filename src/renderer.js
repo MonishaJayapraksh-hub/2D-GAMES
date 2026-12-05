@@ -179,6 +179,20 @@
       }
     }
 
+    drawEffects(ctx, effects) {
+      if (!effects || !effects.particles.length) return;
+      ctx.save();
+      for (let i = 0; i < effects.particles.length; i++) {
+        const p = effects.particles[i];
+        ctx.globalAlpha = Math.max(0, Math.min(1, p.life / p.maxLife));
+        ctx.fillStyle = p.color;
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+
     drawLinks(ctx, rigManager, state) {
       if (!rigManager.links || !rigManager.links.length) return;
       const t = state.elapsed || 0;
