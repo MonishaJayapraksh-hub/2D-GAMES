@@ -20,6 +20,7 @@
 
       this.basePressure = spec.basePressure != null ? spec.basePressure : 0.36;
       this.tilt = spec.tilt != null ? spec.tilt : 0;
+      this.inflowScale = spec.inflowScale != null ? spec.inflowScale : 1.0;
       this.tiltVel = 0;
       this.phaseSeed = index * 1.9 + 0.6;
       this.impactFlash = 0;
@@ -98,7 +99,7 @@
       }
 
       // Steady subterranean inflow slowly increases base pressure
-      const inflow = (level.inflowRate || 0.02) * dt;
+      const inflow = (level.inflowRate || 0.02) * this.inflowScale * dt;
       this.basePressure = clamp(this.basePressure + inflow, 0.12, 1.25);
 
       if (this.impactFlash > 0) this.impactFlash = Math.max(0, this.impactFlash - dt);

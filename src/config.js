@@ -14,9 +14,9 @@
     OVERPRESSURE_STRESS_MAX: 3.0,
     STRESS_RECOVERY_RATE: 0.45,
 
-    VENT_COOLDOWN: 3.8,
-    VENT_RELIEF: 0.24,
-    PUMP_POWER: 0.62,
+    VENT_COOLDOWN: 3.4,
+    VENT_RELIEF: 0.26,
+    PUMP_POWER: 0.68,
     SKIFF_PUMP_POWER: 0.46,
 
     SKIFF: {
@@ -34,14 +34,14 @@
       id: 1,
       name: "Calm Inlet",
       subtitle: "Balance the U-tube rig before the timer expires.",
-      duration: 35,
+      duration: 30,
       rigs: [
-        { id: "A", x: 480, label: "RIG A", basePressure: 0.34, tilt: 0.12 }
+        { id: "A", x: 480, label: "RIG A", basePressure: 0.34, tilt: 0.14, inflowScale: 1.0 }
       ],
       links: [],
       swellAmplitude: 0.16,
-      swellFrequency: 0.75,
-      inflowRate: 0.018,
+      swellFrequency: 0.78,
+      inflowRate: 0.017,
       icebergs: {
         enabled: false,
         maxCount: 0,
@@ -60,17 +60,17 @@
       id: 2,
       name: "Twin Fjord",
       subtitle: "Linked tanks share pressure across cross-valves.",
-      duration: 45,
+      duration: 38,
       rigs: [
-        { id: "A", x: 310, label: "RIG A", basePressure: 0.38, tilt: -0.18 },
-        { id: "B", x: 650, label: "RIG B", basePressure: 0.36, tilt: 0.15 }
+        { id: "A", x: 310, label: "RIG A", basePressure: 0.40, tilt: -0.20, inflowScale: 1.35 },
+        { id: "B", x: 650, label: "RIG B", basePressure: 0.34, tilt: 0.16, inflowScale: 0.75 }
       ],
       links: [
-        { from: 0, to: 1, flowRate: 0.55, open: true }
+        { from: 0, to: 1, flowRate: 0.60, open: true }
       ],
-      swellAmplitude: 0.22,
+      swellAmplitude: 0.21,
       swellFrequency: 0.92,
-      inflowRate: 0.025,
+      inflowRate: 0.022,
       icebergs: {
         enabled: false,
         maxCount: 0,
@@ -89,23 +89,23 @@
       id: 3,
       name: "Drift Ice",
       subtitle: "Deflect moving icebergs with your skiff before they strike rigs.",
-      duration: 50,
+      duration: 45,
       rigs: [
-        { id: "A", x: 310, label: "RIG A", basePressure: 0.40, tilt: 0.14 },
-        { id: "B", x: 650, label: "RIG B", basePressure: 0.40, tilt: -0.14 }
+        { id: "A", x: 310, label: "RIG A", basePressure: 0.40, tilt: 0.16, inflowScale: 1.15 },
+        { id: "B", x: 650, label: "RIG B", basePressure: 0.38, tilt: -0.15, inflowScale: 0.9 }
       ],
       links: [
-        { from: 0, to: 1, flowRate: 0.58, open: true }
+        { from: 0, to: 1, flowRate: 0.62, open: true }
       ],
-      swellAmplitude: 0.24,
+      swellAmplitude: 0.23,
       swellFrequency: 1.0,
-      inflowRate: 0.028,
+      inflowRate: 0.024,
       icebergs: {
         enabled: true,
         maxCount: 4,
-        spawnInterval: 4.2,
-        speedMin: 46,
-        speedMax: 84
+        spawnInterval: 4.0,
+        speedMin: 48,
+        speedMax: 82
       },
       surges: {
         enabled: false,
@@ -118,60 +118,60 @@
       id: 4,
       name: "Deep Surge",
       subtitle: "Watch the seabed vents and bleed off pressure surges.",
-      duration: 55,
+      duration: 50,
       rigs: [
-        { id: "A", x: 300, label: "RIG A", basePressure: 0.42, tilt: -0.16 },
-        { id: "B", x: 660, label: "RIG B", basePressure: 0.42, tilt: 0.16 }
+        { id: "A", x: 300, label: "RIG A", basePressure: 0.41, tilt: -0.16, inflowScale: 1.1 },
+        { id: "B", x: 660, label: "RIG B", basePressure: 0.41, tilt: 0.16, inflowScale: 1.0 }
       ],
       links: [
-        { from: 0, to: 1, flowRate: 0.62, open: true }
+        { from: 0, to: 1, flowRate: 0.65, open: true }
       ],
-      swellAmplitude: 0.27,
-      swellFrequency: 1.12,
-      inflowRate: 0.032,
+      swellAmplitude: 0.25,
+      swellFrequency: 1.1,
+      inflowRate: 0.026,
       icebergs: {
         enabled: true,
         maxCount: 5,
-        spawnInterval: 3.8,
+        spawnInterval: 3.7,
         speedMin: 56,
-        speedMax: 98
+        speedMax: 95
       },
       surges: {
         enabled: true,
-        interval: 9.5,
-        telegraph: 2.6,
-        strength: 0.24
+        interval: 9.0,
+        telegraph: 2.5,
+        strength: 0.21
       }
     },
     {
       id: 5,
       name: "Maelstrom Gate",
       subtitle: "Three linked rigs, heavy drift ice, and rapid surges.",
-      duration: 65,
+      duration: 58,
       rigs: [
-        { id: "A", x: 210, label: "RIG A", basePressure: 0.44, tilt: 0.18 },
-        { id: "B", x: 480, label: "RIG B", basePressure: 0.46, tilt: -0.12 },
-        { id: "C", x: 750, label: "RIG C", basePressure: 0.44, tilt: 0.15 }
+        { id: "A", x: 210, label: "RIG A", basePressure: 0.42, tilt: 0.18, inflowScale: 1.2 },
+        { id: "B", x: 480, label: "RIG B", basePressure: 0.44, tilt: -0.14, inflowScale: 0.9 },
+        { id: "C", x: 750, label: "RIG C", basePressure: 0.42, tilt: 0.15, inflowScale: 1.15 }
       ],
       links: [
-        { from: 0, to: 1, flowRate: 0.64, open: true },
-        { from: 1, to: 2, flowRate: 0.64, open: true }
+        { from: 0, to: 1, flowRate: 0.68, open: true },
+        { from: 1, to: 2, flowRate: 0.68, open: true }
       ],
-      swellAmplitude: 0.31,
-      swellFrequency: 1.25,
-      inflowRate: 0.036,
+      swellAmplitude: 0.29,
+      swellFrequency: 1.22,
+      inflowRate: 0.029,
       icebergs: {
         enabled: true,
         maxCount: 6,
         spawnInterval: 3.1,
-        speedMin: 68,
-        speedMax: 118
+        speedMin: 65,
+        speedMax: 112
       },
       surges: {
         enabled: true,
-        interval: 7.4,
+        interval: 7.2,
         telegraph: 2.2,
-        strength: 0.28
+        strength: 0.24
       }
     }
   ];
