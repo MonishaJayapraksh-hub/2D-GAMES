@@ -6,22 +6,34 @@
   function boot() {
     const canvas = document.getElementById("gameCanvas");
     if (!canvas) return;
-
     const ctx = canvas.getContext("2d");
-    const width = canvas.width;
-    const height = canvas.height;
 
-    ctx.fillStyle = "#0b2234";
-    ctx.fillRect(0, 0, width, height);
+    const renderer = new FP.FjordRenderer(FP.CONFIG);
+    const input = new FP.InputManager(window);
+    const level = FP.LEVELS[0];
+    const rigManager = new FP.RigManager(level);
 
-    ctx.fillStyle = "#48d1e8";
-    ctx.font = "600 28px 'Segoe UI', system-ui, sans-serif";
-    ctx.textAlign = "center";
-    ctx.fillText("FJORD PRESSURE", width / 2, height / 2 - 8);
+    let lastTime = performance.now();
+    const state = {
+      elapsed: 0,
+      level
+    };
 
-    ctx.fillStyle = "#93b3c4";
-    ctx.font = "15px 'Segoe UI', system-ui, sans-serif";
-    ctx.fillText("Initializing hydro-pressure stage...", width / 2, height / 2 + 22);
+    function loop(now) {
+      const dt = Math.min(0.05, (now - lastTime) / 1000);
+      lastTime = now;
+      state.elapsed += dt;
+
+      rigManager.update(dt, state.elapsed, level);
+
+      renderer.drawBackdrop(ctx, state);
+      renderer.drawRigs(ctx, rigManager, state);
+
+      input.endFrame();
+      requestAnimationFrame(loop);
+    }
+
+    requestAnimationFrame(loop);
   }
 
   if (typeof document !== "undefined") {

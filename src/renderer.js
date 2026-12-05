@@ -89,6 +89,212 @@
       this._drawSeabed(ctx, WIDTH, HEIGHT, SEABED_Y);
     }
 
+    drawRigs(ctx, rigManager, state) {
+      if (!rigManager || !rigManager.rigs) return;
+      const rigs = rigManager.rigs;
+      for (let i = 0; i < rigs.length; i++) {
+        this._drawSingleRig(ctx, rigs[i], i === rigManager.activeIndex, state);
+      }
+    }
+
+    _pressureColor(pressure) {
+      const redline = this.config.REDLINE_THRESHOLD;
+      if (pressure >= redline) return "#ef4747";
+      if (pressure >= redline * 0.72) return "#f5b041";
+      return "#3ed6eb";
+    }
+
+    _drawSingleRig(ctx, rig, isActive, state) {
+      const t = state.elapsed || 0;
+      const redline = this.config.REDLINE_THRESHOLD;
+      const colH = rig.bottomY - rig.topY;
+      const halfW = rig.tubeWidth / 2;
+      const leftX = rig.leftX;
+      const rightX = rig.rightX;
+      const effP = rig.effectivePressure;
+      const fluidColor = this._pressureColor(effP);
+
+      ctx.save();
+
+      // Active rig highlight aura
+      if (isActive) {
+        ctx.strokeStyle = "rgba(72, 209, 232, 0.45)";
+        ctx.lineWidth = 2;
+        ctx.setLineDash([6, 5]);
+        ctx.strokeRect(
+          leftX - halfW - 14,
+          rig.topY - 22,
+          rig.armOffset * 2 + rig.tubeWidth + 28,
+          colH + rig.armOffset + 32
+        );
+        ctx.setLineDash([]);
+      }
+
+      // Support struts down to seabed
+      ctx.strokeStyle = "#224358";
+      ctx.lineWidth = 8;
+      ctx.beginPath();
+      ctx.moveTo(leftX, rig.bottomY + 18);
+      ctx.lineTo(leftX, this.config.SEABED_Y + 4);
+      ctx.moveTo(rightX, rig.bottomY + 18);
+      ctx.lineTo(rightX, this.config.SEABED_Y + 4);
+      ctx.stroke();
+
+      // Horizontal steel cross-brace
+      ctx.strokeStyle = "#355e78";
+      ctx.lineWidth = 6;
+      ctx.beginPath();
+      ctx.moveTo(leftX - halfW, rig.topY + 42);
+      ctx.lineTo(rightX + halfW, rig.topY + 42);
+      ctx.stroke();
+
+      // Outer U-tube pipe shell (bottom arc + vertical columns)
+      ctx.lineCap = "round";
+      ctx.strokeStyle = "#193549";
+      ctx.lineWidth = rig.tubeWidth + 10;
+      ctx.beginPath();
+      ctx.moveTo(leftX, rig.topY);
+      ctx.lineTo(leftX, rig.bottomY);
+      ctx.arc(rig.x, rig.bottomY, rig.armOffset, Math.PI, 0, true);
+      ctx.lineTo(rightX, rig.topY);
+      ctx.stroke();
+
+      // Inner dark glass channel
+      ctx.strokeStyle = "#081926";
+      ctx.lineWidth = rig.tubeWidth;
+      ctx.beginPath();
+      ctx.moveTo(leftX, rig.topY);
+      ctx.lineTo(leftX, rig.bottomY);
+      ctx.arc(rig.x, rig.bottomY, rig.armOffset, Math.PI, 0, true);
+      ctx.lineTo(rightX, rig.topY);
+      ctx.stroke();
+
+      // Fluid in bottom U-bend
+      ctx.strokeStyle = fluidColor;
+      ctx.lineWidth = rig.tubeWidth - 6;
+      ctx.beginPath();
+      ctx.arc(rig.x, rig.bottomY, rig.armOffset, Math.PI, 0, true);
+      ctx.stroke();
+
+      // Fluid columns (left & right)
+      this._drawFluidColumn(ctx, leftX, rig.topY, rig.bottomY, rig.tubeWidth - 6, rig.leftLevel, fluidColor, t, 0);
+      this._drawFluidColumn(ctx, rightX, rig.topY, rig.bottomY, rig.tubeWidth - 6, rig.rightLevel, fluidColor, t, 1.7);
+
+      // Glass tube rim & brass caps
+      ctx.strokeStyle = rig.impactFlash > 0 ? "#ff6b6b" : "#5a8da8";
+      ctx.lineWidth = 2.5;
+      ctx.strokeRect(leftX - halfW, rig.topY, rig.tubeWidth, colH);
+      ctx.strokeRect(rightX - halfW, rig.topY, rig.tubeWidth, colH);
+
+      // Redline danger marker across both columns
+      const redlineY = rig.bottomY - colH * Math.min(1, redline);
+      ctx.strokeStyle = "#ef4747";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(leftX - halfW - 6, redlineY);
+      ctx.lineTo(leftX + halfW + 6, redlineY);
+      ctx.moveTo(rightX - halfW - 6, redlineY);
+      ctx.lineTo(rightX + halfW + 6, redlineY);
+      ctx.stroke();
+
+      // Brass column caps
+      ctx.fillStyle = "#c9963b";
+      ctx.fillRect(leftX - halfW - 4, rig.topY - 8, rig.tubeWidth + 8, 9);
+      ctx.fillRect(rightX - halfW - 4, rig.topY - 8, rig.tubeWidth + 8, 9);
+
+      // Center pressure dial gauge
+      this._drawGauge(ctx, rig.x, rig.topY + 42, rig, isActive);
+
+      // Vent flash steam ring
+      if (rig.ventFlash > 0) {
+        ctx.strokeStyle = `rgba(140, 233, 255, ${rig.ventFlash * 1.6})`;
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(rig.x, rig.topY + 42, 30 + (0.45 - rig.ventFlash) * 45, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      ctx.restore();
+    }
+
+    _drawFluidColumn(ctx, cx, topY, bottomY, width, level, color, t, phase) {
+      const colH = bottomY - topY;
+      const clamped = Math.max(0.03, Math.min(1, level));
+      const fillH = colH * clamped;
+      const yTop = bottomY - fillH;
+
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(cx - width / 2, bottomY + 2);
+      ctx.lineTo(cx - width / 2, yTop);
+      const wave = Math.sin(t * 5.2 + phase) * 2.2;
+      ctx.quadraticCurveTo(cx, yTop + wave, cx + width / 2, yTop - wave * 0.5);
+      ctx.lineTo(cx + width / 2, bottomY + 2);
+      ctx.closePath();
+      ctx.fill();
+
+      // Meniscus highlight
+      ctx.strokeStyle = "rgba(255, 255, 255, 0.45)";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(cx - width / 2 + 2, yTop + 1);
+      ctx.lineTo(cx + width / 2 - 2, yTop - wave * 0.4 + 1);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    _drawGauge(ctx, gx, gy, rig, isActive) {
+      const r = 24;
+      const effP = rig.effectivePressure;
+      const redline = this.config.REDLINE_THRESHOLD;
+
+      ctx.save();
+      ctx.fillStyle = "#0b1e2d";
+      ctx.strokeStyle = isActive ? "#48d1e8" : "#c9963b";
+      ctx.lineWidth = isActive ? 3 : 2.5;
+      ctx.beginPath();
+      ctx.arc(gx, gy, r, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Redline arc (from 78% to 100% of dial sweep)
+      const startAngle = Math.PI * 0.75;
+      const sweep = Math.PI * 1.5;
+      ctx.strokeStyle = "#ef4747";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(gx, gy, r - 5, startAngle + sweep * redline, startAngle + sweep);
+      ctx.stroke();
+
+      // Gauge needle
+      const pct = Math.max(0, Math.min(1.1, effP));
+      const angle = startAngle + sweep * pct;
+      ctx.strokeStyle = effP >= redline ? "#ff5c5c" : "#f5f9fc";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.moveTo(gx, gy);
+      ctx.lineTo(gx + Math.cos(angle) * (r - 6), gy + Math.sin(angle) * (r - 6));
+      ctx.stroke();
+
+      ctx.fillStyle = "#c9963b";
+      ctx.beginPath();
+      ctx.arc(gx, gy, 3.5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Rig label & percentage badge
+      ctx.fillStyle = isActive ? "#48d1e8" : "#d4e6f1";
+      ctx.font = "700 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(rig.label, gx, gy + r + 15);
+
+      ctx.fillStyle = effP >= redline ? "#ff6b6b" : "#93b3c4";
+      ctx.font = "600 11px 'Segoe UI', system-ui, sans-serif";
+      ctx.fillText(Math.round(effP * 100) + "%", gx, gy + r + 29);
+
+      ctx.restore();
+    }
+
     _drawMountainRidge(ctx, width, baseY, color, maxHeight, seed) {
       ctx.save();
       ctx.fillStyle = color;
