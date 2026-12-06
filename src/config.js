@@ -62,7 +62,7 @@
         hasMachinery: "left",
         stationId: "west",
         stationLabel: "WEST STATION",
-        stationX: 102,
+        stationX: 156,
         icicles: [22, 48, 86, 124, 142]
       },
       {
@@ -108,10 +108,12 @@
         hasMachinery: "right",
         stationId: "east",
         stationLabel: "EAST STATION",
-        stationX: 858,
+        stationX: 804,
         icicles: [18, 52, 92, 118, 138]
       }
-    ]
+    ],
+
+    SEABED_ICE_ANCHORS: [42, 118, 194, 372, 438, 536, 612, 742, 845, 915]
   };
 
   const LEVELS = [

@@ -23,6 +23,15 @@
       return this.y + this.height / 2;
     }
 
+    getAABB() {
+      return {
+        x: this.x - this.width * 0.5,
+        y: this.y - this.height * 0.5,
+        w: this.width,
+        h: this.height
+      };
+    }
+
     getPlatformSurfaces(elapsed, level) {
       const platforms = this.config.GLACIER_PLATFORMS || [];
       const freq = level && level.swellFrequency ? level.swellFrequency : 0.8;
@@ -73,6 +82,7 @@
       this.onPlatformIndex = startPlatform ? startPlatform.index : -1;
       this.activeStation = startPlatform ? startPlatform.stationId : null;
       this.visitedStations = { west: false, east: false };
+      this.lastCollisions = [];
 
       this.animState = "idle"; // idle | run | jump | fall | swim
       this.animTime = 0;
@@ -83,7 +93,6 @@
 
       this.coyoteTimer = 0;
       this.jumpBufferTimer = 0;
-      this.dropThroughTimer = 0;
 
       this.ventCooldown = 0;
       this.pumpDirection = 0;
@@ -96,27 +105,29 @@
       const elapsed = context && context.elapsed != null ? context.elapsed : 0;
       const level = context && context.level ? context.level : null;
       const callbacks = context && context.callbacks ? context.callbacks : null;
-      const surfaces =
-        context && context.platforms
-          ? context.platforms
-          : this.getPlatformSurfaces(elapsed, level);
+      const environment = context && context.environment ? context.environment : null;
+
+      const colliders =
+        context && context.colliders
+          ? context.colliders
+          : FP.buildWorldColliders
+          ? FP.buildWorldColliders(this.config, elapsed, level, environment)
+          : [];
 
       const prevGrounded = this.grounded;
+      const prevPlatformIdx = this.onPlatformIndex;
       const prevInWater = this.inWater;
-      const prevFeetY = this.feetY;
+      const prevX = this.x;
+      const prevY = this.y;
 
       this.animTime += dt;
       if (this.landFlash > 0) this.landFlash = Math.max(0, this.landFlash - dt);
-      if (this.dropThroughTimer > 0) {
-        this.dropThroughTimer = Math.max(0, this.dropThroughTimer - dt);
-      }
 
       // Read keyboard controls
       let moveX = 0;
       let wantUp = false;
       let wantDown = false;
       let jumpPressed = false;
-      let downPressed = false;
 
       if (input) {
         if (input.anyDown(["ArrowLeft", "KeyA"])) moveX -= 1;
@@ -124,7 +135,6 @@
         wantUp = input.anyDown(["ArrowUp", "KeyW"]);
         wantDown = input.anyDown(["ArrowDown", "KeyS"]);
         jumpPressed = input.consumePressed("KeyW") || input.consumePressed("ArrowUp");
-        downPressed = input.consumePressed("KeyS") || input.consumePressed("ArrowDown");
       }
 
       if (moveX !== 0) {
@@ -141,15 +151,6 @@
         this.coyoteTimer = pCfg.COYOTE_TIME || 0.12;
       } else if (this.coyoteTimer > 0) {
         this.coyoteTimer = Math.max(0, this.coyoteTimer - dt);
-      }
-
-      // Drop off glacier platform into the fjord water on Down press
-      if (this.grounded && downPressed) {
-        this.grounded = false;
-        this.onPlatformIndex = -1;
-        this.coyoteTimer = 0;
-        this.dropThroughTimer = 0.25;
-        this.vy = 110;
       }
 
       const waterlineY = this.config.WATERLINE_Y;
@@ -179,6 +180,7 @@
       }
 
       // Jumping & vertical movement (air gravity vs underwater hydro-jet)
+      let jumpedThisFrame = false;
       if (this.jumpBufferTimer > 0 && this.coyoteTimer > 0) {
         this.vy = -(pCfg.JUMP_SPEED || 390);
         this.grounded = false;
@@ -187,6 +189,7 @@
         this.jumpBufferTimer = 0;
         this.squashX = 0.82;
         this.squashY = 1.22;
+        jumpedThisFrame = true;
         if (callbacks && typeof callbacks.onPlayerJump === "function") {
           callbacks.onPlayerJump(this);
         }
@@ -198,7 +201,6 @@
         if (moveY !== 0) {
           this.vy += moveY * swimAccel * dt;
         } else {
-          // Slight underwater gravity/buoyancy settle
           this.vy += (pCfg.WATER_GRAVITY || 110) * 0.25 * dt;
         }
         this.vy *= Math.exp(-(pCfg.WATER_DRAG || 4.6) * dt);
@@ -211,61 +213,53 @@
           this.squashX = 0.86;
           this.squashY = 1.16;
         }
-      } else if (!this.grounded) {
+      } else {
         const gravity = pCfg.GRAVITY || 980;
         const maxFall = pCfg.MAX_FALL_SPEED || 540;
         this.vy = Math.min(maxFall, this.vy + gravity * dt);
       }
 
-      // Integrate position
-      this.x += this.vx * dt;
-      this.y += this.vy * dt;
+      const nextX = prevX + this.vx * dt;
+      let nextY = prevY + this.vy * dt;
 
-      // Stage horizontal bounds
-      const margin = this.width / 2 + 8;
-      if (this.x < margin) {
-        this.x = margin;
-        this.vx = Math.max(0, this.vx);
-      } else if (this.x > this.config.WIDTH - margin) {
-        this.x = this.config.WIDTH - margin;
-        this.vx = Math.min(0, this.vx);
-      }
-
-      // Platform landing & walking support
-      this.grounded = false;
-      this.onPlatformIndex = -1;
-      const halfW = this.width * 0.42;
-
-      if (this.dropThroughTimer <= 0 && this.vy >= -20) {
-        const nextFeetY = this.feetY;
-        for (let i = 0; i < surfaces.length; i++) {
-          const plat = surfaces[i];
-          const overlapsX =
-            this.x + halfW >= plat.x + 2 && this.x - halfW <= plat.x + plat.w - 2;
-          if (!overlapsX) continue;
-
-          const wasStandingHere = prevGrounded && prevFeetY <= plat.topY + 12;
-          const crossedTop = prevFeetY <= plat.topY + 9 && nextFeetY >= plat.topY - 2;
-
-          if ((wasStandingHere && this.vy >= 0) || (crossedTop && this.vy >= 0)) {
-            this.y = plat.topY - this.height / 2;
-            this.vy = 0;
-            this.grounded = true;
-            this.onPlatformIndex = plat.index;
+      // Keep feet locked smoothly to downward-bobbing glacier platform when standing
+      if (prevGrounded && !jumpedThisFrame && prevPlatformIdx >= 0) {
+        for (let i = 0; i < colliders.length; i++) {
+          const c = colliders[i];
+          if (c.kind === "platform" && c.platformIndex === prevPlatformIdx) {
+            const halfW = this.width * 0.5;
+            if (nextX + halfW > c.x + 0.5 && nextX - halfW < c.x + c.w - 0.5) {
+              const targetY = c.y - this.height * 0.5;
+              if (targetY > nextY && targetY - prevY <= 5) {
+                nextY = targetY + 0.5;
+              }
+            }
             break;
           }
         }
       }
 
-      // Vertical stage bounds
-      const minY = pCfg.MIN_Y || 28;
-      const maxY = pCfg.MAX_Y || this.config.SKIFF.WATER_MAX_Y || 482;
-      if (this.y < minY) {
-        this.y = minY;
-        this.vy = Math.max(0, this.vy);
-      } else if (this.y > maxY) {
-        this.y = maxY;
-        this.vy = Math.min(0, this.vy);
+      // Reusable axis-separated AABB collision resolution against platforms, machinery, walls & environment
+      if (FP.resolvePlayerWorldCollisions && colliders.length) {
+        const res = FP.resolvePlayerWorldCollisions(
+          this,
+          colliders,
+          prevX,
+          prevY,
+          nextX,
+          nextY
+        );
+        this.grounded = res.grounded;
+        this.onPlatformIndex = res.onPlatformIndex;
+        this.activeStation = res.activeStation;
+        this.lastCollisions = res.contacts;
+      } else {
+        this.x = nextX;
+        this.y = nextY;
+        this.grounded = false;
+        this.onPlatformIndex = -1;
+        this.activeStation = null;
+        this.lastCollisions = [];
       }
 
       this.inWater = !this.grounded && this.y > waterlineY + 4;
@@ -303,13 +297,13 @@
         this.walkCycle += dt * (Math.abs(this.vx) * 0.065);
       } else {
         this.animState = "idle";
-        this.walkCycle = approach(this.walkCycle, Math.round(this.walkCycle / Math.PI) * Math.PI, dt * 4);
+        this.walkCycle = approach(
+          this.walkCycle,
+          Math.round(this.walkCycle / Math.PI) * Math.PI,
+          dt * 4
+        );
       }
 
-      // Track active glacier machinery station
-      const activePlat =
-        this.onPlatformIndex >= 0 ? surfaces[this.onPlatformIndex] : null;
-      this.activeStation = activePlat && activePlat.stationId ? activePlat.stationId : null;
       if (this.activeStation) {
         this.visitedStations[this.activeStation] = true;
       }

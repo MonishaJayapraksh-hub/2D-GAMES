@@ -57,6 +57,16 @@
       const pad = this.radius + 70;
       return this.x < -pad || this.x > config.WIDTH + pad;
     }
+
+    getAABB() {
+      const half = this.radius * 0.85;
+      return {
+        x: this.x - half,
+        y: this.y - half,
+        w: half * 2,
+        h: half * 2
+      };
+    }
   }
 
   class IcebergManager {

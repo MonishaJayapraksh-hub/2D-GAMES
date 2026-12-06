@@ -536,8 +536,8 @@
       ctx.arc(lampX, lampY, 3.5, 0, Math.PI * 2);
       ctx.fill();
 
-      // Station beacon plate & active label
-      const stationX = g.stationX != null ? g.stationX : g.x + g.w / 2;
+      // Station beacon plate & active label centered over station structure
+      const stationX = g.x + g.w / 2;
       const stationTitle = isLeft ? "WEST STATION" : "EAST STATION";
       ctx.fillStyle = isStationActive ? "rgba(21, 73, 94, 0.92)" : "rgba(8, 25, 38, 0.8)";
       this._roundedRectPath(ctx, stationX - 42, baseY - 76, 84, 15, 4);

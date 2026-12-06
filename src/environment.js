@@ -104,7 +104,7 @@
     }
 
     _createSeabedIce() {
-      const anchors = [42, 118, 194, 372, 438, 536, 612, 742, 845, 915];
+      const anchors = this.config.SEABED_ICE_ANCHORS || [42, 118, 194, 372, 438, 536, 612, 742, 845, 915];
       return anchors.map((x, idx) => ({
         x,
         shards: [
