@@ -474,8 +474,7 @@
       ctx.fillStyle = "#19364b";
       ctx.strokeStyle = "#4a7999";
       ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.roundRect(baseX + 48, baseY - 28, 38, 28, 6);
+      this._roundedRectPath(ctx, baseX + 48, baseY - 28, 38, 28, 6);
       ctx.fill();
       ctx.stroke();
 
@@ -1254,6 +1253,21 @@
       }
       ctx.stroke();
       ctx.restore();
+    }
+
+    _roundedRectPath(ctx, x, y, w, h, r) {
+      const radius = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + radius, y);
+      ctx.lineTo(x + w - radius, y);
+      ctx.quadraticCurveTo(x + w, y, x + w, y + radius);
+      ctx.lineTo(x + w, y + h - radius);
+      ctx.quadraticCurveTo(x + w, y + h, x + w - radius, y + h);
+      ctx.lineTo(x + radius, y + h);
+      ctx.quadraticCurveTo(x, y + h, x, y + h - radius);
+      ctx.lineTo(x, y + radius);
+      ctx.quadraticCurveTo(x, y, x + radius, y);
+      ctx.closePath();
     }
   }
 

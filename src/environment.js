@@ -164,11 +164,11 @@
       this.steamTimer -= dt;
       if (this.steamTimer <= 0) {
         this.steamTimer = 0.28;
-        const leftY = waterline - 46;
-        const rightY = waterline - 46;
+        const leftStackY = waterline - 70;
+        const rightStackY = waterline - 70;
         this.stackSteam.push(
-          { x: 64, y: leftY, vx: -12, vy: -20, r: 4, life: 1.4, maxLife: 1.4 },
-          { x: width - 64, y: rightY, vx: -10, vy: -22, r: 4, life: 1.4, maxLife: 1.4 }
+          { x: 88, y: leftStackY, vx: -12, vy: -20, r: 4, life: 1.4, maxLife: 1.4 },
+          { x: 872, y: rightStackY, vx: -10, vy: -22, r: 4, life: 1.4, maxLife: 1.4 }
         );
       }
 
