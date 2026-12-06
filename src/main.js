@@ -9,6 +9,7 @@
     const ctx = canvas.getContext("2d");
 
     const renderer = new FP.FjordRenderer(FP.CONFIG);
+    const environment = new FP.FjordEnvironment(FP.CONFIG);
     const input = new FP.InputManager(window);
     const effects = new FP.EffectsManager();
     const sound = new FP.SoundManager();
@@ -64,6 +65,7 @@
       }
 
       engine.step(dt);
+      environment.update(dt, engine.elapsed, engine.level);
       effects.update(dt);
       hud.update(engine);
       ui.update();
@@ -71,7 +73,9 @@
       const renderState = {
         elapsed: engine.elapsed,
         level: engine.level,
-        pumpDirection: engine.player.pumpDirection
+        pumpDirection: engine.player.pumpDirection,
+        environment,
+        rigManager: engine.rigManager
       };
 
       const shake = effects.getShakeOffset();
@@ -84,6 +88,7 @@
       renderer.drawIcebergs(ctx, engine.icebergManager);
       renderer.drawPlayer(ctx, engine.player, renderState);
       renderer.drawEffects(ctx, effects);
+      renderer.drawAtmosphereAndLighting(ctx, renderState);
 
       ctx.restore();
 
