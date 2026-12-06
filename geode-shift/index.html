@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GEODE SHIFT</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="game-shell">
+    <main class="stage-frame">
+      <canvas id="geodeCanvas" width="960" height="540" aria-label="Geode Shift Game Canvas"></canvas>
+
+      <header id="hudTop" class="hud-top hidden" aria-live="polite">
+        <div class="hud-group">
+          <div class="hud-crest">
+            <span class="hud-label">REALM</span>
+            <span id="hudRealm" class="hud-value">Obsidian Vault</span>
+          </div>
+          <div class="hud-crest">
+            <span class="hud-label">POLARITY</span>
+            <span id="hudPolarity" class="hud-value polarity-amethyst">AMETHYST</span>
+          </div>
+        </div>
+
+        <div class="hud-group">
+          <div class="hud-crest">
+            <span class="hud-label">RESONANCE</span>
+            <span id="hudScore" class="hud-value">0</span>
+          </div>
+          <div class="hud-crest">
+            <span class="hud-label">FPS</span>
+            <span id="hudFps" class="hud-value">60</span>
+          </div>
+          <button id="btnPause" class="hud-btn" type="button" title="Pause (P)">PAUSE</button>
+        </div>
+      </header>
+
+      <footer id="hudBottom" class="hud-bottom hidden">
+        <span><kbd>A</kbd>/<kbd>D</kbd> or <kbd>←</kbd>/<kbd>→</kbd> Move</span>
+        <span><kbd>W</kbd>/<kbd>↑</kbd> Jump</span>
+        <span><kbd>S</kbd>/<kbd>↓</kbd> Drop</span>
+        <span><kbd>Space</kbd> Geode Shift</span>
+        <span><kbd>P</kbd> Pause</span>
+        <span><kbd>R</kbd> Reset</span>
+      </footer>
+
+      <section id="screenOverlay" class="screen-overlay" role="dialog" aria-modal="true">
+        <div id="startCard" class="fantasy-card">
+          <div class="arcane-seal">ARCANE CAVERN SANCTUM</div>
+          <h1 class="game-title">GEODE SHIFT</h1>
+          <p class="card-desc">
+            Step into the Obsidian Vault as an arcane crystal-walker. Attune your
+            <span class="amethyst-txt">Amethyst</span> and <span class="cyan-txt">Aether</span>
+            polarity to awaken ancient geode shards across the dark sanctum.
+          </p>
+          <ul class="rune-list">
+            <li><strong>A / D or ← / →:</strong> Run across rocky ledges &amp; cavern floor</li>
+            <li><strong>W / ↑ &amp; S / ↓:</strong> Jump to crystal perches or drop down</li>
+            <li><strong>Space:</strong> Trigger Geode Shift polarity pulse</li>
+            <li><strong>P / Esc:</strong> Pause sanctum &nbsp;|&nbsp; <strong>R:</strong> Reset</li>
+          </ul>
+          <div class="card-actions">
+            <button id="btnStart" class="btn-arcane" type="button">Enter the Vault [Enter]</button>
+          </div>
+        </div>
+
+        <div id="pauseCard" class="fantasy-card hidden">
+          <div class="arcane-seal">TIME SUSPENDED</div>
+          <h2 class="card-title">Sanctum Paused</h2>
+          <p class="card-desc">The cavern crystals rest in silence. Resume when ready.</p>
+          <div class="card-actions">
+            <button id="btnResume" class="btn-arcane" type="button">Resume [P]</button>
+            <button id="btnReset" class="btn-obsidian" type="button">Reset Vault [R]</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script defer src="components/config.js"></script>
+  <script defer src="components/input.js"></script>
+  <script defer src="components/world.js"></script>
+  <script defer src="components/player.js"></script>
+  <script defer src="components/renderer.js"></script>
+  <script defer src="main.js"></script>
+</body>
+</html>
