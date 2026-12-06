@@ -3,6 +3,10 @@
 
   const FP = (global.FP = global.FP || {});
 
+  function clampAngle(v, min, max) {
+    return Math.max(min, Math.min(max, v));
+  }
+
   class FjordRenderer {
     constructor(config) {
       this.config = config;
@@ -24,7 +28,15 @@
       this._drawDeepWater(ctx, WIDTH, HEIGHT, WATERLINE_Y, SEABED_Y, t, env);
 
       // Layer 4: Floating glacier platforms, shore ice formations & industrial stations
-      this._drawGlacierPlatformsAndMachinery(ctx, WIDTH, WATERLINE_Y, t, level, env);
+      this._drawGlacierPlatformsAndMachinery(
+        ctx,
+        WIDTH,
+        WATERLINE_Y,
+        t,
+        level,
+        env,
+        state.activeStation || null
+      );
 
       // Layer 5: Dual-layer surface swell & icy foam highlight
       this._drawWaveSurface(ctx, WIDTH, WATERLINE_Y, t, level);
@@ -276,7 +288,7 @@
       }
     }
 
-    _drawGlacierPlatformsAndMachinery(ctx, width, waterlineY, t, level, env) {
+    _drawGlacierPlatformsAndMachinery(ctx, width, waterlineY, t, level, env, activeStation) {
       const platforms = env ? env.glacierPlatforms : [];
       const freq = level.swellFrequency || 0.8;
       const amp = level.swellAmplitude || 0.16;
@@ -292,7 +304,8 @@
 
         // Industrial machinery anchored onto outer glacier platforms
         if (g.hasMachinery) {
-          this._drawIndustrialStation(ctx, g, topY, t, g.hasMachinery);
+          const isStationActive = Boolean(activeStation && activeStation === g.stationId);
+          this._drawIndustrialStation(ctx, g, topY, t, g.hasMachinery, isStationActive);
         }
 
         this._drawFloatingGlacier(ctx, g, topY, waterlineY, bob);
@@ -430,7 +443,7 @@
       ctx.restore();
     }
 
-    _drawIndustrialStation(ctx, g, topY, t, side) {
+    _drawIndustrialStation(ctx, g, topY, t, side, isStationActive) {
       const isLeft = side === "left";
       const baseX = isLeft ? g.x + 24 : g.x + g.w - 118;
       const baseY = topY + 3;
@@ -522,6 +535,21 @@
       ctx.beginPath();
       ctx.arc(lampX, lampY, 3.5, 0, Math.PI * 2);
       ctx.fill();
+
+      // Station beacon plate & active label
+      const stationX = g.stationX != null ? g.stationX : g.x + g.w / 2;
+      const stationTitle = isLeft ? "WEST STATION" : "EAST STATION";
+      ctx.fillStyle = isStationActive ? "rgba(21, 73, 94, 0.92)" : "rgba(8, 25, 38, 0.8)";
+      this._roundedRectPath(ctx, stationX - 42, baseY - 76, 84, 15, 4);
+      ctx.fill();
+      ctx.strokeStyle = isStationActive ? "#7ef2ff" : "rgba(72, 209, 232, 0.45)";
+      ctx.lineWidth = isStationActive ? 1.6 : 1;
+      ctx.stroke();
+
+      ctx.fillStyle = isStationActive ? "#ffffff" : "#9beeff";
+      ctx.font = "700 8.5px 'Segoe UI', system-ui, sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText(stationTitle, stationX, baseY - 65.5);
 
       ctx.restore();
     }
@@ -708,81 +736,201 @@
     drawPlayer(ctx, player, state) {
       if (!player) return;
       const t = state.elapsed || 0;
-      const bob = Math.sin(t * 4.2) * 1.5;
       const px = player.x;
-      const py = player.y + bob;
+      const py = player.y;
+      const halfH = (player.height || 34) / 2;
+      const animState = player.animState || "idle";
+      const cycle = player.walkCycle || 0;
+      const facing = player.facing || 1;
+      const squashX = player.squashX || 1;
+      const squashY = player.squashY || 1;
 
       ctx.save();
       ctx.translate(px, py);
 
-      // Forward searchlight beam cutting through deep fjord water
-      ctx.save();
-      ctx.globalCompositeOperation = "lighter";
-      const beamLen = 128;
-      const beamX = player.facing * beamLen;
-      const beamGrad = ctx.createLinearGradient(player.facing * 14, 0, beamX, 0);
-      beamGrad.addColorStop(0, "rgba(255, 232, 165, 0.28)");
-      beamGrad.addColorStop(0.55, "rgba(116, 224, 248, 0.11)");
-      beamGrad.addColorStop(1, "rgba(72, 209, 232, 0)");
-      ctx.fillStyle = beamGrad;
-      ctx.beginPath();
-      ctx.moveTo(player.facing * 14, -3);
-      ctx.lineTo(beamX, -32);
-      ctx.lineTo(beamX, 34);
-      ctx.lineTo(player.facing * 14, 5);
-      ctx.closePath();
-      ctx.fill();
-      ctx.restore();
-
-      // Docking beam indicator when aligned with a rig column
-      if (player.dockedRigIndex !== -1) {
-        ctx.strokeStyle = "rgba(72, 209, 232, 0.55)";
-        ctx.lineWidth = 2;
+      // Ground contact shadow when standing on a glacier platform
+      if (player.grounded) {
+        ctx.fillStyle = "rgba(6, 20, 32, 0.38)";
         ctx.beginPath();
-        ctx.arc(0, 0, player.radius + 7 + Math.sin(t * 9) * 2, 0, Math.PI * 2);
-        ctx.stroke();
-      }
-
-      // Thruster glow
-      const speed = Math.hypot(player.vx, player.vy);
-      if (speed > 25) {
-        ctx.fillStyle = "rgba(108, 227, 247, 0.48)";
-        ctx.beginPath();
-        ctx.ellipse(-player.facing * 20, 2, 10, 5, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, halfH + 1, 13 * squashX, 3.5, 0, 0, Math.PI * 2);
         ctx.fill();
       }
 
-      // Skiff hull (high-visibility Nordic rescue orange/gold)
-      ctx.fillStyle = "#f2a93b";
-      ctx.strokeStyle = "#fff1cf";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.moveTo(-19, 4);
-      ctx.lineTo(-12, -8);
-      ctx.lineTo(13, -8);
-      ctx.lineTo(21, 2);
-      ctx.lineTo(14, 11);
-      ctx.lineTo(-14, 11);
-      ctx.closePath();
+      // Forward searchlight beam when submerged or at a station
+      if (player.inWater) {
+        ctx.save();
+        ctx.globalCompositeOperation = "lighter";
+        const beamLen = 132;
+        const beamX = facing * beamLen;
+        const beamGrad = ctx.createLinearGradient(facing * 10, -8, beamX, -4);
+        beamGrad.addColorStop(0, "rgba(255, 232, 165, 0.30)");
+        beamGrad.addColorStop(0.55, "rgba(116, 224, 248, 0.12)");
+        beamGrad.addColorStop(1, "rgba(72, 209, 232, 0)");
+        ctx.fillStyle = beamGrad;
+        ctx.beginPath();
+        ctx.moveTo(facing * 10, -10);
+        ctx.lineTo(beamX, -36);
+        ctx.lineTo(beamX, 28);
+        ctx.lineTo(facing * 10, -2);
+        ctx.closePath();
+        ctx.fill();
+        ctx.restore();
+      }
+
+      // Docking / station aura ring
+      if (player.dockedRigIndex !== -1 || player.activeStation) {
+        ctx.strokeStyle = player.activeStation
+          ? "rgba(126, 242, 255, 0.65)"
+          : "rgba(72, 209, 232, 0.5)";
+        ctx.lineWidth = 1.8;
+        ctx.beginPath();
+        ctx.arc(0, 0, (player.radius || 18) + 6 + Math.sin(t * 8) * 2, 0, Math.PI * 2);
+        ctx.stroke();
+      }
+
+      // Anchor squash & stretch at character's feet
+      ctx.translate(0, halfH);
+      ctx.scale(squashX, squashY);
+      ctx.translate(0, -halfH);
+
+      // Subtle idle breathing or swim tilt
+      const idleBob = animState === "idle" ? Math.sin(t * 3.8) * 1.1 : 0;
+      const swimTilt = animState === "swim" ? clampAngle(player.vy * 0.0018, -0.32, 0.32) * facing : 0;
+      const runLean = animState === "run" ? 0.08 : 0;
+
+      ctx.translate(0, idleBob);
+      ctx.scale(facing, 1);
+      ctx.rotate(swimTilt + runLean);
+
+      // Hydro-thruster jet flame / bubble plume when jumping or swimming fast
+      const speed = Math.hypot(player.vx || 0, player.vy || 0);
+      if (animState === "jump" || (animState === "swim" && speed > 45)) {
+        ctx.fillStyle = "rgba(108, 227, 247, 0.65)";
+        ctx.beginPath();
+        ctx.moveTo(-8, 1);
+        ctx.lineTo(-19 - Math.sin(t * 28) * 3, 5);
+        ctx.lineTo(-9, 8);
+        ctx.closePath();
+        ctx.fill();
+      }
+
+      // Articulated legs & insulated Arctic boots
+      const stride =
+        animState === "run"
+          ? Math.sin(cycle) * 6.5
+          : animState === "swim"
+          ? Math.sin(cycle * 1.4) * 5.0
+          : animState === "jump"
+          ? -3.5
+          : animState === "fall"
+          ? 2.5
+          : 0;
+      const liftBack = animState === "run" ? Math.max(0, -Math.cos(cycle) * 3.5) : animState === "jump" ? 4 : 0;
+      const liftFront = animState === "run" ? Math.max(0, Math.cos(cycle) * 3.5) : animState === "jump" ? 2 : 0;
+
+      // Back leg
+      this._drawCharacterLeg(ctx, -3 - stride * 0.85, 6, 10 - liftBack, "#163044");
+
+      // Hydro-pack backpack
+      ctx.fillStyle = "#1d3d54";
+      ctx.strokeStyle = "#48d1e8";
+      ctx.lineWidth = 1.4;
+      this._roundedRectPath(ctx, -11, -6, 6, 13, 2);
       ctx.fill();
       ctx.stroke();
 
-      // Reinforced ice-ram nose stripe
-      ctx.fillStyle = "#203b4f";
-      ctx.fillRect(-10, 4, 22, 4);
-
-      // Headlamp bulb
-      ctx.fillStyle = "#fff2c2";
-      ctx.beginPath();
-      ctx.arc(player.facing * 18, 1, 2.5, 0, Math.PI * 2);
-      ctx.fill();
-
-      // Glass cabin dome
       ctx.fillStyle = "#6ce3f7";
-      ctx.beginPath();
-      ctx.arc(player.facing * 2, -6, 7, Math.PI, 0);
+      ctx.fillRect(-9.5, -2, 3, 5);
+
+      // Front leg
+      this._drawCharacterLeg(ctx, 2 + stride * 0.85, 6, 10 - liftFront, "#224661");
+
+      // Insulated rescue parka torso
+      const coatGrad = ctx.createLinearGradient(-7, -7, 7, 9);
+      coatGrad.addColorStop(0, "#f7b84b");
+      coatGrad.addColorStop(1, "#d9821e");
+      ctx.fillStyle = coatGrad;
+      ctx.strokeStyle = "#fff1cf";
+      ctx.lineWidth = 1.5;
+      this._roundedRectPath(ctx, -7, -7, 14, 15, 4);
+      ctx.fill();
+      ctx.stroke();
+
+      // Parka navy chest belt & fur trim collar
+      ctx.fillStyle = "#1d384d";
+      ctx.fillRect(-6.5, 3, 13, 3);
+      ctx.fillStyle = "#eefaff";
+      this._roundedRectPath(ctx, -7, -9, 14, 4, 2);
       ctx.fill();
 
+      // Articulated front arm swinging opposite stride
+      const armSwing =
+        animState === "run"
+          ? -Math.sin(cycle) * 0.55
+          : animState === "jump"
+          ? -0.95
+          : animState === "fall"
+          ? -1.25
+          : animState === "swim"
+          ? -0.6 + Math.cos(cycle * 1.4) * 0.35
+          : Math.sin(t * 2.5) * 0.06;
+      ctx.save();
+      ctx.translate(1, -3);
+      ctx.rotate(armSwing);
+      ctx.fillStyle = "#f2a93b";
+      ctx.strokeStyle = "#fff1cf";
+      ctx.lineWidth = 1.3;
+      this._roundedRectPath(ctx, -2, 0, 5, 10, 2.5);
+      ctx.fill();
+      ctx.stroke();
+      // Insulated glove
+      ctx.fillStyle = "#203b4f";
+      ctx.beginPath();
+      ctx.arc(0.5, 10, 2.6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.restore();
+
+      // Brass-trimmed dive/snow helmet & glowing cyan visor
+      ctx.fillStyle = "#d9a243";
+      ctx.strokeStyle = "#fff3d6";
+      ctx.lineWidth = 1.5;
+      ctx.beginPath();
+      ctx.arc(0.5, -13, 7.5, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      // Visor glass
+      const visorGrad = ctx.createLinearGradient(0, -17, 7, -10);
+      visorGrad.addColorStop(0, "#b8f9ff");
+      visorGrad.addColorStop(1, "#38b6d9");
+      ctx.fillStyle = visorGrad;
+      this._roundedRectPath(ctx, -0.5, -16.5, 8.2, 6.2, 2.5);
+      ctx.fill();
+
+      // Visor specular glint
+      ctx.fillStyle = "rgba(255, 255, 255, 0.75)";
+      ctx.fillRect(1, -15.5, 4.5, 1.4);
+
+      ctx.restore();
+    }
+
+    _drawCharacterLeg(ctx, footX, hipY, legLen, color) {
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = 4.2;
+      ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(0, hipY);
+      ctx.lineTo(footX, hipY + legLen);
+      ctx.stroke();
+
+      // Snow/dive boot
+      ctx.fillStyle = "#0e2232";
+      ctx.strokeStyle = "#6fa8c7";
+      ctx.lineWidth = 1;
+      this._roundedRectPath(ctx, footX - 2.5, hipY + legLen - 1.5, 6.5, 3.6, 1.5);
+      ctx.fill();
+      ctx.stroke();
       ctx.restore();
     }
 

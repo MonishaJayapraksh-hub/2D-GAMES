@@ -114,7 +114,11 @@
 
       if (this.screen !== "playing") return;
 
-      this.player.update(dt, this.input, this.rigManager);
+      this.player.update(dt, this.input, this.rigManager, {
+        elapsed: this.elapsed,
+        level: this.level,
+        callbacks: this.callbacks
+      });
       this.rigManager.handleControls(dt, this.input, this.player, this.config, this.callbacks);
       this.rigManager.update(dt, this.elapsed, this.level);
       this.icebergManager.update(dt, this.elapsed);

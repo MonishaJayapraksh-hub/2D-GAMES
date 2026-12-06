@@ -42,6 +42,12 @@
           effects.addShake(5.5);
           sound.playSurge();
         },
+        onPlayerLand: (player) => {
+          effects.emitSnowPuff(player.x, player.feetY);
+        },
+        onPlayerSplash: (player) => {
+          effects.emitSplash(player.x, FP.CONFIG.WATERLINE_Y + 4, 9);
+        },
         onLevelClear: () => sound.playLevelClear(),
         onWin: () => sound.playLevelClear(),
         onLose: () => sound.playLose()
@@ -74,6 +80,7 @@
         elapsed: engine.elapsed,
         level: engine.level,
         pumpDirection: engine.player.pumpDirection,
+        activeStation: engine.player.activeStation,
         environment,
         rigManager: engine.rigManager
       };

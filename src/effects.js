@@ -36,6 +36,23 @@
       }
     }
 
+    emitSnowPuff(x, y) {
+      for (let i = 0; i < 8; i++) {
+        const side = i < 4 ? -1 : 1;
+        const speed = 25 + Math.random() * 55;
+        this.particles.push({
+          x: x + (Math.random() - 0.5) * 12,
+          y,
+          vx: side * speed,
+          vy: -18 - Math.random() * 28,
+          size: 2 + Math.random() * 2.2,
+          life: 0.28 + Math.random() * 0.16,
+          maxLife: 0.44,
+          color: "#eefaff"
+        });
+      }
+    }
+
     emitSteam(x, y) {
       for (let i = 0; i < 16; i++) {
         const angle = -Math.PI / 2 + (Math.random() - 0.5) * 1.4;

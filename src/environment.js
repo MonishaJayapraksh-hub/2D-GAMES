@@ -22,46 +22,33 @@
       this.stackSteam = [];
       this.steamTimer = 0;
 
-      this.glacierPlatforms = [
-        {
-          x: 24,
-          w: 158,
-          deckH: 14,
-          keelH: 36,
-          phase: 0.2,
-          hasMachinery: "left",
-          icicles: [22, 48, 86, 124, 142]
-        },
-        {
-          x: 248,
-          w: 76,
-          deckH: 10,
-          keelH: 24,
-          phase: 1.9,
-          hasMachinery: null,
-          icicles: [16, 40, 62]
-        },
-        {
-          x: 634,
-          w: 82,
-          deckH: 10,
-          keelH: 25,
-          phase: 3.1,
-          hasMachinery: null,
-          icicles: [18, 46, 68]
-        },
-        {
-          x: 782,
-          w: 154,
-          deckH: 14,
-          keelH: 38,
-          phase: 4.5,
-          hasMachinery: "right",
-          icicles: [18, 52, 92, 118, 138]
-        }
-      ];
+      this.glacierPlatforms = (config.GLACIER_PLATFORMS || []).map((g) => ({
+        ...g,
+        icicles: g.icicles ? g.icicles.slice() : []
+      }));
 
       this.seabedIceClusters = this._createSeabedIce();
+    }
+
+    getPlatformSurfaces(elapsed, level) {
+      const freq = level && level.swellFrequency ? level.swellFrequency : 0.8;
+      const amp = level && level.swellAmplitude ? level.swellAmplitude : 0.16;
+      const waterline = this.config.WATERLINE_Y;
+      return this.glacierPlatforms.map((g, index) => {
+        const bob = Math.sin(elapsed * freq * 1.45 + g.phase) * (2.2 + amp * 5);
+        const topY = waterline - g.deckH + bob;
+        return {
+          index,
+          id: g.id,
+          x: g.x,
+          w: g.w,
+          topY,
+          bob,
+          stationId: g.stationId || null,
+          stationLabel: g.stationLabel || null,
+          stationX: g.stationX != null ? g.stationX : g.x + g.w / 2
+        };
+      });
     }
 
     _createStars(count) {

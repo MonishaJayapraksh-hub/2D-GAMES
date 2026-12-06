@@ -26,7 +26,92 @@
       DRAG: 4.5,
       WATER_MIN_Y: 128,
       WATER_MAX_Y: 482
-    }
+    },
+
+    PLAYER: {
+      WIDTH: 24,
+      HEIGHT: 34,
+      RADIUS: 18,
+      GRAVITY: 980,
+      MAX_FALL_SPEED: 540,
+      JUMP_SPEED: 390,
+      BREACH_SPEED: 340,
+      RUN_ACCEL: 1600,
+      AIR_ACCEL: 980,
+      MAX_RUN_SPEED: 255,
+      GROUND_FRICTION: 11.5,
+      AIR_DRAG: 1.6,
+      SWIM_ACCEL: 920,
+      WATER_MAX_SPEED: 265,
+      WATER_DRAG: 4.6,
+      WATER_GRAVITY: 110,
+      COYOTE_TIME: 0.12,
+      JUMP_BUFFER: 0.12,
+      MIN_Y: 28,
+      MAX_Y: 482
+    },
+
+    GLACIER_PLATFORMS: [
+      {
+        id: "west-station",
+        x: 24,
+        w: 158,
+        deckH: 14,
+        keelH: 36,
+        phase: 0.2,
+        hasMachinery: "left",
+        stationId: "west",
+        stationLabel: "WEST STATION",
+        stationX: 102,
+        icicles: [22, 48, 86, 124, 142]
+      },
+      {
+        id: "west-floe",
+        x: 232,
+        w: 96,
+        deckH: 10,
+        keelH: 24,
+        phase: 1.9,
+        hasMachinery: null,
+        stationId: null,
+        icicles: [16, 44, 72]
+      },
+      {
+        id: "center-floe",
+        x: 416,
+        w: 128,
+        deckH: 11,
+        keelH: 22,
+        phase: 2.7,
+        hasMachinery: null,
+        stationId: null,
+        icicles: [20, 56, 94, 112]
+      },
+      {
+        id: "east-floe",
+        x: 632,
+        w: 96,
+        deckH: 10,
+        keelH: 25,
+        phase: 3.6,
+        hasMachinery: null,
+        stationId: null,
+        icicles: [18, 48, 76]
+      },
+      {
+        id: "east-station",
+        x: 782,
+        w: 154,
+        deckH: 14,
+        keelH: 38,
+        phase: 4.5,
+        hasMachinery: "right",
+        stationId: "east",
+        stationLabel: "EAST STATION",
+        stationX: 858,
+        icicles: [18, 52, 92, 118, 138]
+      }
+    ]
   };
 
   const LEVELS = [
