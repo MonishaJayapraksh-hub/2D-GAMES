@@ -35,6 +35,10 @@
     PlayerSkiff,
     Iceberg,
     IcebergManager,
+    aabbOverlap,
+    getAABBIntersection,
+    buildWorldColliders,
+    resolvePlayerWorldCollisions,
     resolveCollisions,
     SurgeManager,
     GameEngine
@@ -257,6 +261,180 @@
     assert.strictEqual(player.activeStation, "east");
     assert.strictEqual(player.visitedStations.east, true);
     assert.strictEqual(rm.activeIndex, rm.rigs.length - 1);
+  });
+
+  runTest("Reusable AABB collision detection resolves all 4 directions and world colliders", () => {
+    // 1. Core AABB overlap and directional MTV normals
+    const target = { x: 100, y: 100, w: 40, h: 40 };
+    assert.strictEqual(aabbOverlap({ x: 0, y: 0, w: 20, h: 20 }, target), false);
+
+    // Top hit (ny = -1)
+    const topHit = getAABBIntersection({ x: 108, y: 78, w: 24, h: 26 }, target);
+    assert.ok(topHit && topHit.ny === -1 && topHit.nx === 0, "detects top AABB collision");
+
+    // Bottom hit (ny = +1)
+    const botHit = getAABBIntersection({ x: 108, y: 136, w: 24, h: 26 }, target);
+    assert.ok(botHit && botHit.ny === 1 && botHit.nx === 0, "detects bottom AABB collision");
+
+    // Left hit (nx = -1)
+    const leftHit = getAABBIntersection({ x: 80, y: 108, w: 26, h: 24 }, target);
+    assert.ok(leftHit && leftHit.nx === -1 && leftHit.ny === 0, "detects left AABB collision");
+
+    // Right hit (nx = +1)
+    const rightHit = getAABBIntersection({ x: 134, y: 108, w: 26, h: 24 }, target);
+    assert.ok(rightHit && rightHit.nx === 1 && rightHit.ny === 0, "detects right AABB collision");
+
+    // 2. Build world colliders (walls, platforms, machinery, environment)
+    const colliders = buildWorldColliders(CONFIG, 0, LEVELS[1], null);
+    const hasKind = (k) => colliders.some((c) => c.kind === k);
+    assert.ok(hasKind("wall") && hasKind("platform") && hasKind("machinery") && hasKind("environment"));
+
+    const input = new InputManager(null);
+    const rm = new RigManager(LEVELS[1]);
+    const player = new PlayerSkiff(CONFIG);
+    const centerPlat = colliders.find((c) => c.id === "center-floe");
+    const westPlat = colliders.find((c) => c.id === "west-station");
+    const eastPlat = colliders.find((c) => c.id === "east-station");
+    const westDrum = colliders.find((c) => c.id === "west-station-drum");
+    const eastTower = colliders.find((c) => c.id === "east-station-tower");
+    const leftWall = colliders.find((c) => c.id === "wall-left");
+    const rightWall = colliders.find((c) => c.id === "wall-right");
+    const skyWall = colliders.find((c) => c.id === "wall-sky");
+    const seabedWall = colliders.find((c) => c.id === "wall-seabed");
+    const seabedIce = colliders.find((c) => c.id === "env-seabed-ice-4");
+
+    // 3. Top landing & anti-tunneling: fast fall across thin glacier platform never falls through
+    player.x = centerPlat.x + centerPlat.w * 0.5;
+    player.y = centerPlat.y - player.height * 0.5 - 12;
+    player.vx = 0;
+    player.vy = 540;
+    player.grounded = false;
+    const fastRes = resolvePlayerWorldCollisions(
+      player,
+      colliders,
+      player.x,
+      player.y,
+      player.x,
+      player.y + 42
+    );
+    assert.strictEqual(fastRes.grounded, true, "fast fall lands cleanly on glacier platform");
+    assert.strictEqual(player.vy, 0);
+    assert.strictEqual(player.y, centerPlat.y - player.height * 0.5);
+    assert.strictEqual(aabbOverlap(player.getAABB(), centerPlat), false);
+
+    // 4. Bottom collision against glacier platform underside (ny = +1)
+    player.x = centerPlat.x + centerPlat.w * 0.5;
+    player.y = centerPlat.y + centerPlat.h + player.height * 0.5 + 4;
+    player.vy = -220;
+    const underRes = resolvePlayerWorldCollisions(
+      player,
+      colliders,
+      player.x,
+      player.y,
+      player.x,
+      player.y - 16
+    );
+    assert.ok(underRes.contacts.some((c) => c.collider.id === "center-floe" && c.ny === 1), "blocks upward overlap into platform underside");
+    assert.strictEqual(aabbOverlap(player.getAABB(), centerPlat), false);
+
+    // 4b. Side collisions against glacier platform walls (nx = -1 and nx = +1)
+    player.y = centerPlat.y + centerPlat.h * 0.5 + 8;
+    player.x = centerPlat.x - player.width * 0.5 - 4;
+    player.vx = 180;
+    const platLeftRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x + 16, player.y);
+    assert.ok(platLeftRes.contacts.some((c) => c.collider.id === "center-floe" && c.nx === -1), "blocks rightward overlap into glacier side");
+    assert.strictEqual(aabbOverlap(player.getAABB(), centerPlat), false);
+
+    player.x = centerPlat.x + centerPlat.w + player.width * 0.5 + 4;
+    player.vx = -180;
+    const platRightRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x - 16, player.y);
+    assert.ok(platRightRes.contacts.some((c) => c.collider.id === "center-floe" && c.nx === 1), "blocks leftward overlap into glacier side");
+    assert.strictEqual(aabbOverlap(player.getAABB(), centerPlat), false);
+
+    // 4c. Landing on top of machinery unit (ny = -1) sets grounded and activeStation
+    player.x = westDrum.x + westDrum.w * 0.5;
+    player.y = westDrum.y - player.height * 0.5 - 8;
+    player.vy = 220;
+    const machTopRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x, player.y + 18);
+    assert.strictEqual(machTopRes.grounded, true, "landing on machinery sets grounded");
+    assert.strictEqual(machTopRes.activeStation, "west", "landing on west machinery sets west station");
+    assert.ok(machTopRes.contacts.some((c) => c.collider.id === "west-station-drum" && c.ny === -1), "machinery top contact ny=-1");
+    assert.strictEqual(aabbOverlap(player.getAABB(), westDrum), false);
+
+    // 5. Horizontal collision against machinery from right (nx = +1) and left (nx = -1)
+    player.y = westPlat.y - player.height * 0.5;
+    player.x = westDrum.x + westDrum.w + player.width * 0.5 + 4;
+    player.vx = -200;
+    const machRightRes = resolvePlayerWorldCollisions(
+      player,
+      colliders,
+      player.x,
+      player.y,
+      player.x - 16,
+      player.y
+    );
+    assert.ok(machRightRes.contacts.some((c) => c.collider.id === "west-station-drum" && c.nx === 1), "machinery blocks leftward movement");
+    assert.strictEqual(aabbOverlap(player.getAABB(), westDrum), false);
+
+    player.y = eastPlat.y - player.height * 0.5;
+    player.x = eastTower.x - player.width * 0.5 - 4;
+    player.vx = 200;
+    const machLeftRes = resolvePlayerWorldCollisions(
+      player,
+      colliders,
+      player.x,
+      player.y,
+      player.x + 16,
+      player.y
+    );
+    assert.ok(machLeftRes.contacts.some((c) => c.collider.id === "east-station-tower" && c.nx === -1), "machinery blocks rightward movement");
+    assert.strictEqual(aabbOverlap(player.getAABB(), eastTower), false);
+
+    // 6. Boundary walls (left, right, sky, seabed) and environmental seabed ice
+    player.x = leftWall.x + leftWall.w + player.width * 0.5 + 2;
+    player.y = 260;
+    player.vx = -200;
+    const lwRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x - 20, player.y);
+    assert.ok(lwRes.contacts.some((c) => c.collider.id === "wall-left" && c.nx === 1), "left boundary wall nx=1");
+    assert.strictEqual(aabbOverlap(player.getAABB(), leftWall), false);
+
+    player.x = rightWall.x - player.width * 0.5 - 2;
+    player.vx = 200;
+    const rwRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x + 20, player.y);
+    assert.ok(rwRes.contacts.some((c) => c.collider.id === "wall-right" && c.nx === -1), "right boundary wall nx=-1");
+    assert.strictEqual(aabbOverlap(player.getAABB(), rightWall), false);
+
+    player.x = 380;
+    player.y = skyWall.y + skyWall.h + player.height * 0.5 + 2;
+    player.vy = -200;
+    const skyRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x, player.y - 20);
+    assert.ok(skyRes.contacts.some((c) => c.collider.id === "wall-sky" && c.ny === 1), "sky ceiling wall ny=1");
+    assert.strictEqual(aabbOverlap(player.getAABB(), skyWall), false);
+
+    player.x = 270;
+    player.y = seabedWall.y - player.height * 0.5 - 2;
+    player.vy = 200;
+    const sbRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x, player.y + 20);
+    assert.ok(sbRes.contacts.some((c) => c.collider.id === "wall-seabed" && c.ny === -1), "seabed floor wall ny=-1");
+    assert.strictEqual(aabbOverlap(player.getAABB(), seabedWall), false);
+
+    player.x = seabedIce.x - player.width * 0.5 - 2;
+    player.y = seabedWall.y - player.height * 0.5;
+    player.vx = 180;
+    const envRes = resolvePlayerWorldCollisions(player, colliders, player.x, player.y, player.x + 14, player.y);
+    assert.ok(envRes.contacts.some((c) => c.collider.id === seabedIce.id && c.nx === -1), "seabed ice formation nx=-1");
+    assert.strictEqual(aabbOverlap(player.getAABB(), seabedIce), false);
+
+    // 7. End-to-end PlayerSkiff.update keeps player free of any collider overlap
+    player.reset();
+    input.down.add("KeyD");
+    for (let i = 0; i < 15; i++) {
+      player.update(0.03, input, rm, { elapsed: i * 0.03, level: LEVELS[1] });
+      for (const c of buildWorldColliders(CONFIG, i * 0.03, LEVELS[1], null)) {
+        assert.strictEqual(aabbOverlap(player.getAABB(), c), false, "no overlap with " + c.id);
+      }
+    }
+    input.down.delete("KeyD");
   });
 
   if (!isNode && typeof document !== "undefined") {
