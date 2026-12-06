@@ -1,0 +1,21 @@
+[33m3bc604b[m[33m ([m[1;36mHEAD[m[33m -> [m[1;32mmain[m[33m)[m Add articulated player character with gravity, jumping, glacier platforming, and station traversal
+[33ma6a590c[m Phase 20: refine single-screen layout, exhaust alignment, and canvas compatibility
+[33m3b5d51d[m Phase 19: add layered frozen fjord environment, glaciers, machinery, snowfall, and lighting
+[33m34844b0[m Phase 18: tune 5-level difficulty curve and asymmetric linked-tank inflow
+[33mfc1c95a[m Phase 17: add Start, Pause, Level Clear, Win, and Lose overlay screens
+[33mae4628b[m Phase 16: add top telemetry HUD, redline pressure bar, and controls strip
+[33mffcb8ac[m Phase 15: add synthesized Web Audio cues and mute toggle (M)
+[33md2004d1[m Phase 14: add EffectsManager particles and camera shake feedback
+[33me359b35[m Phase 13: add GameEngine with redline stress, timer, and win/lose state machine
+[33m8a8dda3[m Phase 12: implement telegraphed seabed pressure surges and plume rendering
+[33mf4058be[m Phase 11: add skiff, iceberg, and U-tube column collision resolution
+[33m37cc680[m Phase 10: add moving Arctic icebergs and crystalline polygon rendering
+[33m886c19d[m Phase 9: add linked tank equalizer pipes, flow animation, and F/V valve toggle
+[33m9cb04a3[m Phase 8: add rig fluid pumping (Q/E), rig switching, and vent pulse (Space)
+[33mb795765[m Phase 7: add controllable PlayerSkiff with movement and rig proximity docking
+[33m41ae5c7[m Phase 6: render U-tube columns, dynamic fluid levels, redline ticks, and gauges
+[33m1d6962d[m Phase 5: implement UTubeRig fluid physics and RigManager
+[33m45ed440[m Phase 4: implement fjord backdrop, aurora, waves, and seabed renderer
+[33md947d98[m Phase 3: add keyboard InputManager for movement and rig controls
+[33m3654b49[m Phase 2: add game constants and 5-level progression config
+[33m44a472e[m Phase 1: add HTML5 Canvas stage skeleton and boot stub
